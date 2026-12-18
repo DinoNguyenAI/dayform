@@ -1,26 +1,168 @@
 @import "tailwindcss";
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
-}
+/*
+ * DAYFORM — Light theme only (MVP).
+ *
+ * Dark mode is intentionally deferred post-MVP.
+ * The `dark` variant below scopes `dark:*` utilities to a `.dark` ancestor,
+ * which is never rendered in MVP. This prevents shadcn components' dark
+ * variants from activating via `prefers-color-scheme` on a dark-mode OS.
+ */
+@custom-variant dark (&:is(.dark *));
 
 @theme inline {
+  /* Core palette */
+ --font-sans: var(--font-sans);
+  --font-mono: var(--font-mono);
+  --font-heading: var(--font-heading);
+
   --color-background: var(--background);
   --color-foreground: var(--foreground);
+
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+
+  /* Semantic */
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-success: var(--success);
+  --color-success-foreground: var(--success-foreground);
+  --color-warning: var(--warning);
+  --color-warning-foreground: var(--warning-foreground);
+
+  /* Structural */
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+
+  /* Charts */
+  --color-chart-1: var(--chart-1);
+  --color-chart-2: var(--chart-2);
+  --color-chart-3: var(--chart-3);
+  --color-chart-4: var(--chart-4);
+  --color-chart-5: var(--chart-5);
+
+  /* Sidebar */
+  --color-sidebar: var(--sidebar);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-ring: var(--sidebar-ring);
+
+  /*
+   * Typography.
+   * `--font-geist-sans` / `--font-geist-mono` are injected by next/font
+   * in `src/app/layout.tsx` via `geistSans.variable` / `geistMono.variable`
+   * on the <html> element.
+   */
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
+  --font-heading: var(--font-geist-sans);
+
+  /* Radius scale derived from --radius (base = 12px) */
+  --radius-sm: calc(var(--radius) * 0.6);
+  --radius-md: calc(var(--radius) * 0.8);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) * 1.4);
+  --radius-2xl: calc(var(--radius) * 1.8);
+  --radius-3xl: calc(var(--radius) * 2.2);
+  --radius-4xl: calc(var(--radius) * 2.6);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+:root {
+  color-scheme: light;
+
+  /* Nền màu giấy ấm (giữ nguyên) */
+  --background: #f9f6f0;
+  --foreground: #2e2a27;
+
+  /* Bề mặt thẻ trắng ngà (giữ nguyên) */
+  --card: #ffffff;
+  --card-foreground: #2e2a27;
+  --popover: #ffffff;
+  --popover-foreground: #2e2a27;
+
+  /* Primary mới: Đỏ cam cháy rực rỡ */
+  --primary: #d9481c;
+  --primary-foreground: #ffffff;
+
+  /* Màu phụ, nền track của Progress Bar (đậm hơn để tương phản) */
+  --secondary: #eadcd3;
+  --secondary-foreground: #4a3f35;
+
+  /* Muted */
+  --muted: #f0ebe1;
+  --muted-foreground: #857b71;
+
+  /* Accent */
+  --accent: #fcece6;
+  --accent-foreground: #d9481c;
+
+  /* Semantic (Màu Xanh rêu và Vàng mù tạt) */
+  --destructive: #d35a50;
+  --destructive-foreground: #ffffff;
+  --success: #488a59;
+  --success-foreground: #ffffff;
+  --warning: #e09f3e;
+  --warning-foreground: #ffffff;
+
+  /* Viền tối hơn một chút để thẻ nổi bật hơn */
+  --border: #e3dcd1;
+  --input: #e3dcd1;
+  --ring: #d9481c;
+
+  /* Charts */
+  --chart-1: #d9481c;
+  --chart-2: #488a59;
+  --chart-3: #e09f3e;
+  --chart-4: #857b71;
+  --chart-5: #4a3f35;
+
+  /* Bo góc */
+  --radius: 0.875rem;
+
+  /* Sidebar */
+  --sidebar: #f9f6f0;
+  --sidebar-foreground: #2e2a27;
+  --sidebar-primary: #d9481c;
+  --sidebar-primary-foreground: #ffffff;
+  --sidebar-accent: #eadcd3;
+  --sidebar-accent-foreground: #2e2a27;
+  --sidebar-border: #e3dcd1;
+  --sidebar-ring: #d9481c;
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
   }
-}
-
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  body {
+    @apply bg-background text-foreground;
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+  }
+  h1, h2, h3, h4, h5, h6 {
+    font-family: var(--font-heading);
+    @apply font-normal tracking-tight; 
+  }
 }
