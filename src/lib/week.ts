@@ -134,5 +134,37 @@ export function getWeekdayLabel(dateStr: string): string {
   return new Intl.DateTimeFormat("en-US", {
     weekday: "short",
     timeZone: "UTC",
-  }).format(new Date(Date.UTC(y, m - 1, d))).toUpperCase();
+  })
+    .format(new Date(Date.UTC(y, m - 1, d)))
+    .toUpperCase();
+}
+
+/**
+ * Lấy giờ (0–23) theo IANA timezone.
+ */
+export function getHourInTimeZone(date: Date, timeZone: string): number {
+  const parts = new Intl.DateTimeFormat("en-US", {
+    timeZone,
+    hour: "2-digit",
+    hourCycle: "h23",
+  }).formatToParts(date);
+
+  const hour = parts.find((p) => p.type === "hour")?.value;
+  return hour ? Number(hour) : 0;
+}
+
+/**
+ * Trả về lời chào theo giờ trong timezone của user:
+ *  - 05:00–11:59 → Good morning
+ *  - 12:00–17:59 → Good afternoon
+ *  - 18:00–21:59 → Good evening
+ *  - 22:00–04:59 → Good night
+ */
+export function getGreeting(date: Date, timeZone: string): string {
+  const hour = getHourInTimeZone(date, timeZone);
+
+  if (hour >= 5 && hour < 12) return "Good morning";
+  if (hour >= 12 && hour < 18) return "Good afternoon";
+  if (hour >= 18 && hour < 22) return "Good evening";
+  return "Good night";
 }

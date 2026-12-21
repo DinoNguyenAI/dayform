@@ -1,7 +1,13 @@
 import { Suspense } from "react";
 import { connection } from "next/server";
 import Link from "next/link";
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
+import {
+  Card,
+  CardContent,
+  CardHeader,
+  CardTitle,
+  CardDescription,
+} from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
@@ -15,7 +21,7 @@ import {
   getWeekDays,
   getWeekRangeUtc,
   getDayRangeUtc,
-  formatDateLabel,
+  getGreeting,
   getWeekdayLabel,
 } from "@/lib/week";
 import {
@@ -43,12 +49,13 @@ const PROGRESS_COLORS = [
   { bar: "bg-warning", text: "text-warning" },
 ];
 
-async function CurrentDate() {
+async function CurrentDate({ timeZone }: { timeZone: string }) {
   await connection();
   const today = new Date().toLocaleDateString("en-US", {
     weekday: "long",
     month: "long",
     day: "numeric",
+    timeZone,
   });
   return (
     <div className="flex items-center gap-2 text-muted-foreground text-sm">
@@ -63,21 +70,30 @@ async function PageHeader() {
   const user = await getCurrentUser();
   const userName = user?.profile?.fullName || "User";
   const initial = userName.charAt(0).toUpperCase();
+  const timeZone = user?.profile?.timezone || "Asia/Ho_Chi_Minh";
+  const greeting = getGreeting(new Date(), timeZone);
 
   return (
     <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
       <div>
         <h1 className="text-3xl font-heading tracking-tight text-foreground mb-1">
-          Good morning, {userName}
+          {greeting}, {userName}
         </h1>
-        <Suspense fallback={<div className="h-5 w-40 bg-muted animate-pulse rounded-md mt-1" />}>
-          <CurrentDate />
+        <Suspense
+          fallback={
+            <div className="h-5 w-40 bg-muted animate-pulse rounded-md mt-1" />
+          }
+        >
+          <CurrentDate timeZone={timeZone} />
         </Suspense>
       </div>
       <div className="flex items-center gap-3">
         <Link
           href="/goals"
-          className={`hidden sm:inline-flex ${buttonVariants({ variant: "outline", size: "sm" })}`}
+          className={`hidden sm:inline-flex ${buttonVariants({
+            variant: "outline",
+            size: "sm",
+          })}`}
         >
           <Plus className="h-4 w-4 mr-2" />
           New Goal
@@ -113,7 +129,9 @@ async function TotalCapacityCard() {
       select: { startAt: true, endAt: true },
     }),
     prisma.weeklyPlan.findUnique({
-      where: { userId_weekStartDate: { userId: user.id, weekStartDate: weekStartStr } },
+      where: {
+        userId_weekStartDate: { userId: user.id, weekStartDate: weekStartStr },
+      },
     }),
   ]);
 
@@ -122,7 +140,10 @@ async function TotalCapacityCard() {
     .map((t) => ({ start: t.startAt!, end: t.endAt! }));
   const scheduledMinutes = calculateAllocatedMinutes(intervals);
   const availableMinutes = plan?.availableMinutes ?? 2400;
-  const summary = calculateCapacitySummary(scheduledMinutes, availableMinutes);
+  const summary = calculateCapacitySummary(
+    scheduledMinutes,
+    availableMinutes
+  );
 
   return (
     <Card className="shadow-sm">
@@ -154,13 +175,17 @@ async function TotalCapacityCard() {
           <div className="text-right">
             <span
               className={`text-sm font-medium ${
-                summary.remainingMinutes < 0 ? "text-destructive" : "text-success"
+                summary.remainingMinutes < 0
+                  ? "text-destructive"
+                  : "text-success"
               }`}
             >
               {summary.remainingMinutes >= 0 ? "+" : ""}
               {minutesToHours(summary.remainingMinutes)}h
             </span>
-            <p className="text-[10px] text-muted-foreground uppercase">Available</p>
+            <p className="text-[10px] text-muted-foreground uppercase">
+              Available
+            </p>
           </div>
         </div>
       </CardContent>
@@ -194,8 +219,12 @@ async function ActiveGoalsCard() {
       <CardContent>
         <div className="flex items-end justify-between">
           <div>
-            <div className="text-3xl font-mono tracking-tighter text-foreground">{activeCount}</div>
-            <p className="text-xs text-muted-foreground mt-1">Avg. progress {avg}%</p>
+            <div className="text-3xl font-mono tracking-tighter text-foreground">
+              {activeCount}
+            </div>
+            <p className="text-xs text-muted-foreground mt-1">
+              Avg. progress {avg}%
+            </p>
           </div>
           <div className="flex items-center gap-1 text-xs font-medium text-muted-foreground bg-secondary/60 px-2 py-1 rounded-md mb-1">
             <span>{goals.length} total</span>
@@ -239,7 +268,9 @@ async function TasksCompletedCard() {
               {done}
               <span className="text-muted-foreground text-xl">/{total}</span>
             </div>
-            <p className="text-xs text-muted-foreground mt-1">{pct}% completed</p>
+            <p className="text-xs text-muted-foreground mt-1">
+              {pct}% completed
+            </p>
           </div>
           <div className="relative h-12 w-12 flex items-center justify-center mb-1">
             <svg className="transform -rotate-90 w-full h-full">
@@ -292,7 +323,9 @@ async function SystemHealthCard() {
       select: { startAt: true, endAt: true },
     }),
     prisma.weeklyPlan.findUnique({
-      where: { userId_weekStartDate: { userId: user.id, weekStartDate: weekStartStr } },
+      where: {
+        userId_weekStartDate: { userId: user.id, weekStartDate: weekStartStr },
+      },
     }),
   ]);
 
@@ -301,7 +334,10 @@ async function SystemHealthCard() {
     .map((t) => ({ start: t.startAt!, end: t.endAt! }));
   const scheduledMinutes = calculateAllocatedMinutes(intervals);
   const availableMinutes = plan?.availableMinutes ?? 2400;
-  const summary = calculateCapacitySummary(scheduledMinutes, availableMinutes);
+  const summary = calculateCapacitySummary(
+    scheduledMinutes,
+    availableMinutes
+  );
 
   const statusLabel =
     summary.status === "OVERLOADED"
@@ -363,7 +399,9 @@ async function GoalProgressCard() {
     <Card className="shadow-sm">
       <CardHeader>
         <CardTitle className="font-heading text-xl">Goal Progress</CardTitle>
-        <CardDescription>Track your long-term objectives and current allocations.</CardDescription>
+        <CardDescription>
+          Track your long-term objectives and current allocations.
+        </CardDescription>
       </CardHeader>
       <CardContent className="space-y-5">
         {goals.length === 0 ? (
@@ -384,7 +422,9 @@ async function GoalProgressCard() {
                 <div key={g.id} className="space-y-2">
                   <div className="flex items-center justify-between text-sm">
                     <div className="flex items-center gap-2">
-                      <span className="font-medium text-foreground">{g.title}</span>
+                      <span className="font-medium text-foreground">
+                        {g.title}
+                      </span>
                       {g.status === "COMPLETED" && (
                         <Badge
                           variant="outline"
@@ -394,7 +434,9 @@ async function GoalProgressCard() {
                         </Badge>
                       )}
                     </div>
-                    <span className={`font-mono font-bold ${color.text}`}>{g.progress}%</span>
+                    <span className={`font-mono font-bold ${color.text}`}>
+                      {g.progress}%
+                    </span>
                   </div>
                   <div className="h-2 w-full bg-secondary rounded-full overflow-hidden">
                     <div
@@ -441,7 +483,9 @@ async function WeeklyOverviewCard() {
       select: { startAt: true, endAt: true },
     }),
     prisma.weeklyPlan.findUnique({
-      where: { userId_weekStartDate: { userId: user.id, weekStartDate: weekStartStr } },
+      where: {
+        userId_weekStartDate: { userId: user.id, weekStartDate: weekStartStr },
+      },
     }),
   ]);
 
@@ -488,7 +532,10 @@ async function WeeklyOverviewCard() {
             const availPct = (availablePerDay / scaleMax) * 100;
             const allocPct = (d.allocated / scaleMax) * 100;
             return (
-              <div key={d.dateStr} className="flex flex-col items-center gap-2 flex-1">
+              <div
+                key={d.dateStr}
+                className="flex flex-col items-center gap-2 flex-1"
+              >
                 <div className="relative w-full flex justify-center h-24 gap-1 items-end pb-1">
                   <div
                     className="w-3 bg-secondary rounded-t-sm"
@@ -558,7 +605,11 @@ async function TodayFocusCard() {
             <p className="text-sm text-muted-foreground mb-4">
               No tasks yet. Add one to start focusing.
             </p>
-            <CreateTaskDialog projects={projects} variant="dashed" label="Add Task" />
+            <CreateTaskDialog
+              projects={projects}
+              variant="dashed"
+              label="Add Task"
+            />
           </div>
         ) : (
           <div className="space-y-1 -mx-2">
@@ -588,7 +639,11 @@ async function TodayFocusCard() {
             })}
 
             <div className="pt-2">
-              <CreateTaskDialog projects={projects} variant="dashed" label="Add Task" />
+              <CreateTaskDialog
+                projects={projects}
+                variant="dashed"
+                label="Add Task"
+              />
             </div>
 
             <Link
@@ -608,25 +663,45 @@ async function TodayFocusCard() {
 export default function DashboardOverview() {
   return (
     <div className="flex flex-col gap-6 max-w-7xl mx-auto w-full pb-10">
-      <Suspense fallback={<div className="h-20 w-full bg-muted animate-pulse rounded-md" />}>
+      <Suspense
+        fallback={
+          <div className="h-20 w-full bg-muted animate-pulse rounded-md" />
+        }
+      >
         <PageHeader />
       </Suspense>
 
       {/* KPI Cards */}
       <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
-        <Suspense fallback={<Card className="shadow-sm h-[118px] animate-pulse bg-muted/50" />}>
+        <Suspense
+          fallback={
+            <Card className="shadow-sm h-[118px] animate-pulse bg-muted/50" />
+          }
+        >
           <TotalCapacityCard />
         </Suspense>
 
-        <Suspense fallback={<Card className="shadow-sm h-[118px] animate-pulse bg-muted/50" />}>
+        <Suspense
+          fallback={
+            <Card className="shadow-sm h-[118px] animate-pulse bg-muted/50" />
+          }
+        >
           <ActiveGoalsCard />
         </Suspense>
 
-        <Suspense fallback={<Card className="shadow-sm h-[118px] animate-pulse bg-muted/50" />}>
+        <Suspense
+          fallback={
+            <Card className="shadow-sm h-[118px] animate-pulse bg-muted/50" />
+          }
+        >
           <TasksCompletedCard />
         </Suspense>
 
-        <Suspense fallback={<Card className="shadow-sm h-[118px] animate-pulse bg-muted/50" />}>
+        <Suspense
+          fallback={
+            <Card className="shadow-sm h-[118px] animate-pulse bg-muted/50" />
+          }
+        >
           <SystemHealthCard />
         </Suspense>
       </div>
@@ -634,17 +709,29 @@ export default function DashboardOverview() {
       {/* Main Grid */}
       <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-12">
         <div className="lg:col-span-7 flex flex-col gap-6">
-          <Suspense fallback={<Card className="shadow-sm h-72 animate-pulse bg-muted/50" />}>
+          <Suspense
+            fallback={
+              <Card className="shadow-sm h-72 animate-pulse bg-muted/50" />
+            }
+          >
             <GoalProgressCard />
           </Suspense>
 
-          <Suspense fallback={<Card className="shadow-sm h-72 animate-pulse bg-muted/50" />}>
+          <Suspense
+            fallback={
+              <Card className="shadow-sm h-72 animate-pulse bg-muted/50" />
+            }
+          >
             <WeeklyOverviewCard />
           </Suspense>
         </div>
 
         <div className="lg:col-span-5 flex flex-col gap-6">
-          <Suspense fallback={<Card className="shadow-sm h-72 animate-pulse bg-muted/50" />}>
+          <Suspense
+            fallback={
+              <Card className="shadow-sm h-72 animate-pulse bg-muted/50" />
+            }
+          >
             <TodayFocusCard />
           </Suspense>
 
@@ -664,15 +751,18 @@ export default function DashboardOverview() {
                 What if you allocate 5 more hours to AI Portfolio this week?
               </h3>
               <p className="text-sm text-muted-foreground mb-4">
-                See how it impacts your capacity and other goals before committing.
+                See how it impacts your capacity and other goals before
+                committing.
               </p>
               <Link
-  href="/simulator"
-  className={`w-full ${buttonVariants({ size: "default" })} bg-primary hover:bg-primary/90 text-primary-foreground shadow-sm group`}
->
-  Run Simulation
-  <ArrowRight className="h-4 w-4 ml-2 group-hover:translate-x-1 transition-transform" />
-</Link>
+                href="/simulator"
+                className={`w-full ${buttonVariants({
+                  size: "default",
+                })} bg-primary hover:bg-primary/90 text-primary-foreground shadow-sm group`}
+              >
+                Run Simulation
+                <ArrowRight className="h-4 w-4 ml-2 group-hover:translate-x-1 transition-transform" />
+              </Link>
             </CardContent>
           </Card>
         </div>
